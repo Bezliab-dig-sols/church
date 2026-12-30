@@ -3,7 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
-    <title>His Mercy and Glory Bible Church</title>
+    <title><%= locals.pageTitle ? pageTitle + " | " : "" %>His Mercy and Glory Bible Church</title>
+    <meta
+      name="description"
+      content="<%= locals.pageDescription || config.site.tagline %>"
+    />
+    <meta name="theme-color" content="#1a5c3a" />
+    <meta property="og:title" content="<%= locals.pageTitle || config.site.name %>" />
+    <meta property="og:description" content="<%= locals.pageDescription || config.site.tagline %>" />
+    <meta property="og:type" content="website" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" href="/img/logo.png" type="image/png" />
     <link href="https://fonts.googleapis.com" rel="preconnect" />
     <link
       href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&amp;family=DM+Sans:wght@300;400;500;600&amp;display=swap"
@@ -16,5 +26,4 @@
     />
     <link href="/church.css" rel="stylesheet" />
   </head>
-  <body></body>
-</html>
+  <body>

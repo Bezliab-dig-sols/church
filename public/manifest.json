@@ -1,0 +1,17 @@
+{
+  "name": "His Mercy and Glory Bible Church",
+  "short_name": "HMAGBC",
+  "description": "Rooted in the Word. Growing in grace. Reaching out in love.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1a5c3a",
+  "icons": [
+    {
+      "src": "/img/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

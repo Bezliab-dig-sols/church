@@ -1,6 +1,5 @@
 <%- include('../partials/head') %> <%- include('../partials/nav') %>
 <div class="page active" id="page-admin">
-  <!-- Dashboard — only reachable if logged in (server enforces this) -->
   <div id="admin-dashboard">
     <div class="admin-layout">
       <div class="admin-sidebar">
@@ -8,73 +7,48 @@
           His Mercy and Glory
           <span>Admin Portal</span>
         </div>
-        <div
-          class="admin-nav-item active"
-          onclick="showAdminPanel('overview', this)"
-        >
-          <i
-            class="fa fa-chart-bar"
-            aria-hidden="true"
-            style="margin-right: 8px"
-          ></i>
-          Overview
+        <div class="admin-nav-item active" data-panel="overview" onclick="showAdminPanel('overview', this)">
+          <i class="fa fa-chart-bar" aria-hidden="true" style="margin-right: 8px"></i>Overview
         </div>
-        <div
-          class="admin-nav-item"
-          onclick="showAdminPanel('announcements', this)"
-        >
-          <i
-            class="fa fa-bell"
-            aria-hidden="true"
-            style="margin-right: 8px"
-          ></i>
-          Announcements
+        <div class="admin-nav-item" data-panel="announcements" onclick="showAdminPanel('announcements', this)">
+          <i class="fa fa-bell" aria-hidden="true" style="margin-right: 8px"></i>Announcements
         </div>
-        <div
-          class="admin-nav-item"
-          onclick="showAdminPanel('events-admin', this)"
-        >
-          <i
-            class="fa fa-calendar"
-            aria-hidden="true"
-            style="margin-right: 8px"
-          ></i>
-          Events
+        <div class="admin-nav-item" data-panel="events-admin" onclick="showAdminPanel('events-admin', this)">
+          <i class="fa fa-calendar" aria-hidden="true" style="margin-right: 8px"></i>Events
         </div>
-        <div
-          class="admin-nav-item"
-          onclick="showAdminPanel('sermons-admin', this)"
-        >
-          <i
-            class="fa fa-microphone"
-            aria-hidden="true"
-            style="margin-right: 8px"
-          ></i>
-          Sermons
+        <div class="admin-nav-item" data-panel="sermons-admin" onclick="showAdminPanel('sermons-admin', this)">
+          <i class="fa fa-microphone" aria-hidden="true" style="margin-right: 8px"></i>Sermons
         </div>
-        <div
-          class="admin-nav-item"
-          onclick="showAdminPanel('resources-admin', this)"
-        >
-          <i
-            class="fa fa-folder"
-            aria-hidden="true"
-            style="margin-right: 8px"
-          ></i>
-          Resources
+        <div class="admin-nav-item" data-panel="resources-admin" onclick="showAdminPanel('resources-admin', this)">
+          <i class="fa fa-folder" aria-hidden="true" style="margin-right: 8px"></i>Resources
         </div>
-        <div class="admin-nav-item" onclick="showAdminPanel('upload', this)">
-          <i
-            class="fa fa-upload"
-            aria-hidden="true"
-            style="margin-right: 8px"
-          ></i>
-          Upload Files
+        <div class="admin-nav-item" data-panel="upload" onclick="showAdminPanel('upload', this)">
+          <i class="fa fa-upload" aria-hidden="true" style="margin-right: 8px"></i>Upload Files
+        </div>
+        <div class="admin-nav-item" data-panel="readings" onclick="showAdminPanel('readings', this)">
+          <i class="fa fa-book-open" aria-hidden="true" style="margin-right: 8px"></i>Daily Readings
+        </div>
+        <div class="admin-nav-item" data-panel="giving" onclick="showAdminPanel('giving', this)">
+          <i class="fa fa-hand-holding-heart" aria-hidden="true" style="margin-right: 8px"></i>Giving
+        </div>
+        <div class="admin-nav-item" data-panel="app-plans" onclick="showAdminPanel('app-plans', this)">
+          <i class="fa fa-tags" aria-hidden="true" style="margin-right: 8px"></i>App Plans
+        </div>
+        <div class="admin-nav-item" data-panel="app-subscriptions" onclick="showAdminPanel('app-subscriptions', this)">
+          <i class="fa fa-crown" aria-hidden="true" style="margin-right: 8px"></i>Subscriptions
+        </div>
+        <div class="admin-nav-item" data-panel="app-users" onclick="showAdminPanel('app-users', this)">
+          <i class="fa fa-users" aria-hidden="true" style="margin-right: 8px"></i>App Users &amp; Devices
+        </div>
+        <div class="admin-nav-item" data-panel="app-payments" onclick="showAdminPanel('app-payments', this)">
+          <i class="fa fa-credit-card" aria-hidden="true" style="margin-right: 8px"></i>Subscription Payments
+        </div>
+        <div class="admin-nav-item" data-panel="messages" onclick="showAdminPanel('messages', this)">
+          <i class="fa fa-envelope" aria-hidden="true" style="margin-right: 8px"></i>Messages
         </div>
         <form method="POST" action="/admin/logout" style="margin-top:auto;border-top:1px solid rgba(255,255,255,0.1);padding-top:4px;">
           <button type="submit" class="admin-nav-item" style="width:100%;background:none;border:none;color:rgba(255,255,255,0.85);cursor:pointer;font-family:inherit;font-size:inherit;text-align:left;padding:12px 24px;">
-            <i class="fa fa-right-from-bracket" aria-hidden="true" style="margin-right: 8px"></i>
-            Sign Out
+            <i class="fa fa-right-from-bracket" aria-hidden="true" style="margin-right: 8px"></i>Sign Out
           </button>
         </form>
       </div>
@@ -88,116 +62,50 @@
             </span>
           </div>
           <div class="admin-stat-grid">
-            <div class="admin-stat">
-              <div class="admin-stat-num"><%= stats.announcements %></div>
-              <div class="admin-stat-label">Active Announcements</div>
-            </div>
-            <div class="admin-stat red">
-              <div class="admin-stat-num"><%= stats.events %></div>
-              <div class="admin-stat-label">Upcoming Events</div>
-            </div>
-            <div class="admin-stat yellow">
-              <div class="admin-stat-num"><%= stats.sermons %></div>
-              <div class="admin-stat-label">Sermons Published</div>
-            </div>
-            <div class="admin-stat">
-              <div class="admin-stat-num"><%= stats.resources %></div>
-              <div class="admin-stat-label">Resources Available</div>
+            <div class="admin-stat"><div class="admin-stat-num"><%= stats.announcements %></div><div class="admin-stat-label">Active Announcements</div></div>
+            <div class="admin-stat red"><div class="admin-stat-num"><%= stats.events %></div><div class="admin-stat-label">Events</div></div>
+            <div class="admin-stat yellow"><div class="admin-stat-num"><%= stats.sermons %></div><div class="admin-stat-label">Sermons</div></div>
+            <div class="admin-stat"><div class="admin-stat-num"><%= stats.resources %></div><div class="admin-stat-label">Resources</div></div>
+            <div class="admin-stat"><div class="admin-stat-num"><%= stats.readings %></div><div class="admin-stat-label">Daily Readings</div></div>
+            <div class="admin-stat yellow"><div class="admin-stat-num">₦<%= (stats.givingTotalKobo / 100).toLocaleString("en-NG") %></div><div class="admin-stat-label">Confirmed Giving (<%= stats.donations %> attempts)</div></div>
+            <div class="admin-stat"><div class="admin-stat-num"><%= stats.appUsers %></div><div class="admin-stat-label">Daily Reading Accounts</div></div>
+            <div class="admin-stat yellow"><div class="admin-stat-num"><%= stats.appSubscriptions %></div><div class="admin-stat-label">Active Subscriptions</div></div>
+          </div>
+          <div class="admin-card">
+            <h3>Quick Actions</h3>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap">
+              <button class="btn-primary" onclick="showAdminPanel('announcements', document.querySelector('[data-panel=announcements]'))">+ New Announcement</button>
+              <button class="btn-red" onclick="showAdminPanel('events-admin', document.querySelector('[data-panel=events-admin]'))">+ New Event</button>
+              <button class="btn-outline" onclick="showAdminPanel('upload', document.querySelector('[data-panel=upload]'))"><i class="fa fa-upload" aria-hidden="true" style="margin-right: 8px"></i>Upload File</button>
+              <button class="btn-outline" onclick="showAdminPanel('sermons-admin', document.querySelector('[data-panel=sermons-admin]'))">+ Add Sermon</button>
+              <button class="btn-outline" onclick="showAdminPanel('readings', document.querySelector('[data-panel=readings]'))">+ Publish Daily Reading</button>
             </div>
           </div>
-          <div
-            style="
-              background: white;
-              border-radius: var(--radius);
-              padding: 24px;
-              box-shadow: var(--shadow-sm);
-            "
-          >
-            <h3
-              style="
-                font-family: var(--font-head);
-                font-size: 1.3rem;
-                margin-bottom: 16px;
-              "
-            >
-              Quick Actions
-            </h3>
-            <div style="display: flex; gap: 12px; flex-wrap: wrap">
-              <button
-                class="btn-primary"
-                onclick="
-                  showAdminPanel(
-                    'announcements',
-                    document.querySelector('.admin-nav-item:nth-child(2)'),
-                  )
-                "
-              >
-                + New Announcement
-              </button>
-              <button
-                class="btn-red"
-                onclick="
-                  showAdminPanel(
-                    'events-admin',
-                    document.querySelector('.admin-nav-item:nth-child(3)'),
-                  )
-                "
-              >
-                + New Event
-              </button>
-              <button
-                class="btn-outline"
-                onclick="
-                  showAdminPanel(
-                    'upload',
-                    document.querySelector('.admin-nav-item:nth-child(7)'),
-                  )
-                "
-              >
-                <i
-                  class="fa fa-upload"
-                  aria-hidden="true"
-                  style="margin-right: 8px"
-                ></i>
-                Upload File
-              </button>
-              <button
-                class="btn-outline"
-                onclick="
-                  showAdminPanel(
-                    'sermons-admin',
-                    document.querySelector('.admin-nav-item:nth-child(4)'),
-                  )
-                "
-              >
-                + Add Sermon
-              </button>
-            </div>
+          <div class="admin-card" style="margin-top: 24px">
+            <h3>Integrations &amp; Status</h3>
+            <table class="admin-table">
+              <tbody>
+                <tr><th>Database</th><td><span class="card-tag tag-<%= integrations.database.connected ? 'green' : 'silver' %>"><%= integrations.database.connected ? 'Connected' : 'Using fallback content' %></span></td></tr>
+                <tr><th>Flutterwave mode</th><td><code><%= integrations.paymentMode %></code> <%= integrations.paymentConfigured ? '✅ Ready' : '⚠️ Add FLUTTERWAVE_SECRET_KEY to .env' %></td></tr>
+                <tr><th>Webhook URL</th><td><code><%= integrations.webhookUrl %></code></td></tr>
+                <tr><th>Webhook secret</th><td><%= integrations.webhookConfigured ? '✅ Configured' : '⚠️ Add FLUTTERWAVE_WEBHOOK_SECRET to .env' %></td></tr>
+                <tr><th>Daily Reading App URL</th><td><code><%= integrations.dailyReadingAppUrl %></code></td></tr>
+                <tr><th>App API base</th><td><code><%= integrations.apiBaseUrl %></code></td></tr>
+                <tr><th>Subscription webhook URL</th><td><code><%= integrations.appWebhookUrl %></code></td></tr>
+                <tr><th>Pricing country policy</th><td><code><%= integrations.countryPolicy %></code> (default <code><%= integrations.defaultCountry %></code>)</td></tr>
+                <tr><th>Offline entitlement signing</th><td><%= integrations.entitlementSigningConfigured ? '✅ Configured' : '⚠️ Add ENTITLEMENT_PRIVATE_KEY to .env' %></td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
         <!-- Announcements Panel -->
         <div class="admin-panel" id="panel-announcements">
-          <div class="admin-header">
-            <h2>Announcements</h2>
-          </div>
-          <div style="background:white;border-radius:var(--radius);padding:24px;box-shadow:var(--shadow-sm);margin-bottom:24px;">
-            <h4 style="margin-bottom:16px;color:var(--text)">New Announcement</h4>
-            <div class="form-group">
-              <label>Title</label>
-              <input id="ann-title" placeholder="Announcement title..." type="text" />
-            </div>
-            <div class="form-group">
-              <label>Body</label>
-              <textarea id="ann-body" placeholder="Full announcement text..." style="min-height:100px;"></textarea>
-            </div>
-            <div class="form-group">
-              <label>Accent colour</label>
-              <select id="ann-color">
-                <option value="green">Green</option>
-                <option value="red">Red</option>
-                <option value="yellow">Yellow</option>
-              </select>
-            </div>
+          <div class="admin-header"><h2>Announcements</h2></div>
+          <div class="admin-card" style="margin-bottom:24px;">
+            <h4>New Announcement</h4>
+            <div class="form-group"><label>Title</label><input id="ann-title" placeholder="Announcement title..." type="text" /></div>
+            <div class="form-group"><label>Body</label><textarea id="ann-body" placeholder="Full announcement text..." style="min-height:100px;"></textarea></div>
+            <div class="form-group"><label>Accent colour</label><select id="ann-color"><option value="green">Green</option><option value="red">Red</option><option value="yellow">Yellow</option></select></div>
             <button class="btn-primary" onclick="saveAnnouncement()">Save Announcement</button>
           </div>
           <table class="admin-table">
@@ -206,11 +114,9 @@
               <% announcements.forEach(function(a) { %>
               <tr>
                 <td><%= a.title %></td>
-                <td><%= a.createdAt %></td>
+                <td><%= new Date(a.createdAt).toLocaleDateString() %></td>
                 <td><span class="card-tag tag-<%= a.active ? 'green' : 'silver' %>"><%= a.active ? 'Active' : 'Hidden' %></span></td>
-                <td class="admin-actions">
-                  <button class="admin-btn delete" onclick="deleteAnnouncement(<%= a.id %>)">Delete</button>
-                </td>
+                <td class="admin-actions"><button class="admin-btn delete" onclick="deleteAnnouncement(<%= a.id %>)">Delete</button></td>
               </tr>
               <% }); %>
             </tbody>
@@ -219,18 +125,11 @@
         <!-- Events Panel -->
         <div class="admin-panel" id="panel-events-admin">
           <div class="admin-header"><h2>Events</h2></div>
-          <div style="background:white;border-radius:var(--radius);padding:24px;box-shadow:var(--shadow-sm);margin-bottom:24px;">
-            <h4 style="margin-bottom:16px">New Event</h4>
+          <div class="admin-card" style="margin-bottom:24px;">
+            <h4>New Event</h4>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
               <div class="form-group"><label>Event Title</label><input id="evt-title" placeholder="Event name..." type="text" /></div>
-              <div class="form-group"><label>Category</label>
-                <select id="evt-category">
-                  <option value="special">Special</option>
-                  <option value="quarterly">Quarterly</option>
-                  <option value="monthly">Monthly</option>
-                  <option value="midweek">Mid-Week</option>
-                </select>
-              </div>
+              <div class="form-group"><label>Category</label><select id="evt-category"><option value="special">Special</option><option value="quarterly">Quarterly</option><option value="monthly">Monthly</option><option value="midweek">Mid-Week</option></select></div>
               <div class="form-group"><label>Date (or date range)</label><input id="evt-date" placeholder="e.g. Mar 15–17, 2026" type="text" /></div>
               <div class="form-group"><label>Venue</label><input id="evt-venue" placeholder="Location..." type="text" /></div>
             </div>
@@ -245,9 +144,7 @@
                 <td><%= e.title %></td>
                 <td><span class="card-tag tag-<%= e.category === 'special' ? 'red' : e.category === 'quarterly' ? 'yellow' : 'green' %>"><%= e.category %></span></td>
                 <td><%= e.date %></td>
-                <td class="admin-actions">
-                  <button class="admin-btn delete" onclick="deleteEvent(<%= e.id %>)">Delete</button>
-                </td>
+                <td class="admin-actions"><button class="admin-btn delete" onclick="deleteEvent(<%= e.id %>)">Delete</button></td>
               </tr>
               <% }); %>
             </tbody>
@@ -256,17 +153,13 @@
         <!-- Sermons Panel -->
         <div class="admin-panel" id="panel-sermons-admin">
           <div class="admin-header"><h2>Sermons</h2></div>
-          <div style="background:white;border-radius:var(--radius);padding:24px;box-shadow:var(--shadow-sm);margin-bottom:24px;">
-            <h4 style="margin-bottom:16px">Add Sermon</h4>
+          <div class="admin-card" style="margin-bottom:24px;">
+            <h4>Add Sermon</h4>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
               <div class="form-group"><label>Sermon Title</label><input id="ser-title" placeholder="Title..." type="text" /></div>
               <div class="form-group"><label>Preacher</label><input id="ser-speaker" placeholder="Speaker name..." type="text" /></div>
               <div class="form-group"><label>Date</label><input id="ser-date" placeholder="e.g. Feb 16, 2026" type="text" /></div>
-              <div class="form-group"><label>Category</label>
-                <select id="ser-category">
-                  <option>Faith</option><option>Prayer</option><option>Growth</option><option>Family</option><option>Prophecy</option>
-                </select>
-              </div>
+              <div class="form-group"><label>Category</label><select id="ser-category"><option>Faith</option><option>Prayer</option><option>Growth</option><option>Family</option><option>Prophecy</option></select></div>
             </div>
             <div class="form-group"><label>YouTube / Media URL</label><input id="ser-media" placeholder="https://youtube.com/watch?v=..." type="url" /></div>
             <button class="btn-primary" onclick="saveSermon()">Save Sermon</button>
@@ -276,12 +169,10 @@
             <tbody>
               <% sermons.forEach(function(s) { %>
               <tr>
-                <td><%= s.title %></td>
-                <td><%= s.speaker %></td>
-                <td><%= s.date %></td>
+                <td><%= s.title %></td><td><%= s.speaker %></td><td><%= s.date %></td>
                 <td><span class="card-tag tag-green"><%= s.category %></span></td>
                 <td class="admin-actions">
-                  <% if (s.mediaUrl) { %><a href="<%= s.mediaUrl %>" target="_blank" class="admin-btn edit">Watch</a><% } %>
+                  <% if (s.mediaUrl) { %><a href="<%= s.mediaUrl %>" target="_blank" rel="noopener" class="admin-btn edit">Watch</a><% } %>
                   <button class="admin-btn delete" onclick="deleteSermon(<%= s.id %>)">Delete</button>
                 </td>
               </tr>
@@ -300,11 +191,9 @@
                 <td><%= r.title %></td>
                 <td><span class="card-tag tag-green"><%= r.category %></span></td>
                 <td><%= r.fileSize %></td>
-                <td><%= r.uploadedAt %></td>
+                <td><%= new Date(r.uploadedAt).toLocaleDateString() %></td>
                 <td class="admin-actions">
-                  <% if (r.filePath) { %>
-                    <a href="<%= r.filePath %>" target="_blank" class="admin-btn edit">Download</a>
-                  <% } %>
+                  <% if (r.filePath) { %><a href="<%= r.filePath %>" target="_blank" rel="noopener" class="admin-btn edit">Download</a><% } %>
                   <button class="admin-btn delete" onclick="deleteResource(<%= r.id %>)">Delete</button>
                 </td>
               </tr>
@@ -322,25 +211,199 @@
               <p><strong>Click to select a file</strong></p>
               <p style="font-size:0.8rem;margin-top:6px;">Allowed: PDF, DOCX, JPG, PNG, MP3, MP4 · Max 50 MB</p>
             </div>
-            <div style="background:white;border-radius:var(--radius);padding:24px;box-shadow:var(--shadow-sm);">
-              <h4 style="margin-bottom:16px;">File Details</h4>
+            <div class="admin-card">
+              <h4>File Details</h4>
               <div class="form-group"><label>File Title</label><input id="upload-title" placeholder="Human-readable title..." type="text" /></div>
-              <div class="form-group">
-                <label>Category</label>
-                <select id="upload-category">
-                  <option value="BULLETIN">Bulletin</option>
-                  <option value="DEVOTIONAL">Devotional</option>
-                  <option value="PROGRAMME">Programme</option>
-                  <option value="FORM">Form</option>
-                  <option value="ANNOUNCEMENT">Announcement</option>
-                  <option value="MEDIA">Media</option>
-                  <option value="OTHER">Other</option>
-                </select>
-              </div>
+              <div class="form-group"><label>Category</label><select id="upload-category"><option value="BULLETIN">Bulletin</option><option value="DEVOTIONAL">Devotional</option><option value="PROGRAMME">Programme</option><option value="FORM">Form</option><option value="ANNOUNCEMENT">Announcement</option><option value="MEDIA">Media</option><option value="OTHER">Other</option></select></div>
               <div class="form-group"><label>Description</label><textarea id="upload-desc" placeholder="Brief description for visitors..." style="min-height:80px;"></textarea></div>
               <button id="upload-btn" class="btn-primary" onclick="uploadFile()">Upload &amp; Publish</button>
             </div>
           </div>
+        </div>
+        <!-- Daily Readings Panel -->
+        <div class="admin-panel" id="panel-readings">
+          <div class="admin-header"><h2>Daily Readings (Daily Reading App)</h2></div>
+          <div class="admin-card" style="margin-bottom:24px;">
+            <h4>Publish a Reading</h4>
+            <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:16px;">Publishing a reading for a date replaces any existing reading for that date and immediately updates the website and the app API.</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+              <div class="form-group"><label>Date</label><input id="read-date" type="date" value="<%= new Date().toISOString().slice(0,10) %>" /></div>
+              <div class="form-group"><label>Passage</label><input id="read-passage" placeholder="e.g. Psalm 23:1–6" /></div>
+            </div>
+            <div class="form-group"><label>Title</label><input id="read-title" placeholder="Reading title" /></div>
+            <div class="form-group"><label>Key Verse (optional)</label><input id="read-verse" placeholder="The LORD is my shepherd; I shall not want. — Psalm 23:1" /></div>
+            <div class="form-group"><label>Reflection / Body</label><textarea id="read-body" style="min-height:140px;" placeholder="Daily devotional reflection..."></textarea></div>
+            <div class="form-group"><label>Prayer (optional)</label><textarea id="read-prayer" style="min-height:80px;" placeholder="Closing prayer..."></textarea></div>
+            <button class="btn-primary" onclick="saveReading()">Publish Reading</button>
+          </div>
+          <table class="admin-table">
+            <thead><tr><th>Date</th><th>Title</th><th>Passage</th><th>Actions</th></tr></thead>
+            <tbody>
+              <% readings.forEach(function(r) { %>
+              <tr><td><%= r.readingDate %></td><td><%= r.title %></td><td><%= r.passage %></td><td class="admin-actions"><button class="admin-btn delete" onclick="deleteReading(<%= r.id %>)">Delete</button></td></tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+        <!-- Giving Panel -->
+        <div class="admin-panel" id="panel-giving">
+          <div class="admin-header"><h2>Online Giving</h2></div>
+          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:16px;">
+            Gateway: Flutterwave (<code><%= integrations.paymentMode %></code>) · Confirmed total: <strong>₦<%= (stats.givingTotalKobo / 100).toLocaleString("en-NG") %></strong>
+          </p>
+          <table class="admin-table">
+            <thead><tr><th>Reference</th><th>Donor</th><th>Fund</th><th>Amount</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+            <tbody>
+              <% donations.forEach(function(d) { %>
+              <tr>
+                <td><code><%= d.reference %></code></td>
+                <td><%= d.donorName %><br><small><%= d.donorEmail %></small></td>
+                <td><%= d.fund %></td>
+                <td>₦<%= (d.amountKobo / 100).toLocaleString("en-NG") %></td>
+                <td><span class="card-tag tag-<%= d.status === 'SUCCESS' ? 'green' : d.status === 'FAILED' ? 'red' : 'yellow' %>"><%= d.status %></span></td>
+                <td><%= new Date(d.createdAt).toLocaleDateString() %></td>
+                <td class="admin-actions">
+                  <% if (d.status === 'PENDING') { %>
+                    <button class="admin-btn edit" onclick="verifyDonation('<%= d.reference %>', this)">Verify</button>
+                  <% } %>
+                </td>
+              </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+        <!-- Daily Reading Subscription Plans Panel -->
+        <div class="admin-panel" id="panel-app-plans">
+          <div class="admin-header"><h2>Daily Reading Subscription Plans</h2></div>
+          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:16px;">
+            Four official plans. Prices are stored in integer minor units (kobo for NGN, cents for USD).
+            No discounts, trials or extra plans are created.
+          </p>
+          <table class="admin-table">
+            <thead><tr><th>Code</th><th>Name</th><th>Region / Currency</th><th>Duration (months)</th><th>Amount (minor units)</th><th>Active</th><th>Actions</th></tr></thead>
+            <tbody>
+              <% appPlans.forEach(function(p) { %>
+              <tr>
+                <td><code><%= p.code %></code></td>
+                <td><%= p.name %></td>
+                <td><code><%= p.countryEligibility %></code> / <code><%= p.currency %></code></td>
+                <td><input id="plan-duration-<%= p.id %>" type="number" min="1" max="120" value="<%= p.durationMonths %>" style="width:70px" /></td>
+                <td><input id="plan-amount-<%= p.id %>" type="number" min="1" step="1" value="<%= p.amountMinorUnits %>" style="width:120px" /></td>
+                <td><input id="plan-active-<%= p.id %>" type="checkbox" <%= p.active ? "checked" : "" %> /></td>
+                <td class="admin-actions"><button class="admin-btn edit" onclick="saveAppPlan(<%= p.id %>)">Save</button></td>
+              </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Daily Reading Subscriptions Panel -->
+        <div class="admin-panel" id="panel-app-subscriptions">
+          <div class="admin-header"><h2>Subscriptions</h2></div>
+          <div class="form-group" style="max-width:420px">
+            <input id="app-sub-search" type="search" placeholder="Search user, reference or plan…" oninput="filterAdminTable('app-sub-search','app-sub-table')" />
+          </div>
+          <table class="admin-table" id="app-sub-table">
+            <thead><tr><th>User</th><th>Plan</th><th>Status</th><th>Starts</th><th>Expires</th><th>Reference</th><th>Actions</th></tr></thead>
+            <tbody>
+              <% appSubscriptions.forEach(function(s) { %>
+              <tr>
+                <td><%= s.user ? s.user.email : ('#' + s.userId) %></td>
+                <td><%= s.plan ? s.plan.name : ('#' + s.planId) %></td>
+                <td><span class="card-tag tag-<%= s.status === 'ACTIVE' ? 'green' : ['REFUNDED','CHARGEBACK','REVOKED'].includes(s.status) ? 'red' : 'yellow' %>"><%= s.status %></span></td>
+                <td><%= s.startsAt ? new Date(s.startsAt).toLocaleDateString() : '—' %></td>
+                <td><%= s.expiresAt ? new Date(s.expiresAt).toLocaleDateString() : '—' %></td>
+                <td><code><%= s.providerPaymentReference %></code></td>
+                <td class="admin-actions">
+                  <% if (s.status === 'PENDING') { %>
+                    <button class="admin-btn edit" onclick="adminVerifySubscription(<%= s.id %>, this)">Verify</button>
+                  <% } %>
+                  <% if (['ACTIVE','CANCELLED','PENDING'].includes(s.status)) { %>
+                    <button class="admin-btn delete" onclick="adminRevokeSubscription(<%= s.id %>)">Revoke</button>
+                  <% } %>
+                </td>
+              </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Daily Reading Users & Devices Panel -->
+        <div class="admin-panel" id="panel-app-users">
+          <div class="admin-header"><h2>App Users &amp; Devices</h2></div>
+          <h4>Accounts</h4>
+          <table class="admin-table" style="margin-bottom:28px">
+            <thead><tr><th>Name</th><th>Email</th><th>Country</th><th>Status</th><th>Devices</th><th>Actions</th></tr></thead>
+            <tbody>
+              <% appUsers.forEach(function(u) { %>
+              <tr>
+                <td><%= u.name %></td>
+                <td><%= u.email %></td>
+                <td><code><%= u.countryCode || '—' %></code> <%= u.countryVerified ? '✅ verified' : '(unverified)' %></td>
+                <td><span class="card-tag tag-<%= u.status === 'ACTIVE' ? 'green' : 'red' %>"><%= u.status %></span></td>
+                <td><%= u.devices.length %></td>
+                <td class="admin-actions">
+                  <button class="admin-btn edit" onclick="adminRecoveryCode(<%= u.id %>)">Recovery code</button>
+                  <button class="admin-btn edit" onclick="adminSetCountry(<%= u.id %>)">Verify NG</button>
+                  <button class="admin-btn delete" onclick="adminSetUserStatus(<%= u.id %>, '<%= u.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE' %>')"><%= u.status === 'ACTIVE' ? 'Suspend' : 'Activate' %></button>
+                </td>
+              </tr>
+              <% }); %>
+            </tbody>
+          </table>
+          <h4>Registered devices</h4>
+          <table class="admin-table">
+            <thead><tr><th>User</th><th>Installation ID</th><th>Platform</th><th>Active</th><th>Last seen</th><th>Actions</th></tr></thead>
+            <tbody>
+              <% appDevices.forEach(function(d) { %>
+              <tr>
+                <td><%= d.user ? d.user.email : ('#' + d.userId) %></td>
+                <td><code><%= d.installationId %></code></td>
+                <td><%= d.platform || '—' %></td>
+                <td><span class="card-tag tag-<%= d.active ? 'green' : 'red' %>"><%= d.active ? 'Active' : 'Revoked' %></span></td>
+                <td><%= new Date(d.lastSeenAt).toLocaleDateString() %></td>
+                <td class="admin-actions">
+                  <% if (d.active) { %><button class="admin-btn delete" onclick="adminRevokeDevice(<%= d.id %>)">Revoke</button><% } %>
+                </td>
+              </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Subscription Payments Panel -->
+        <div class="admin-panel" id="panel-app-payments">
+          <div class="admin-header"><h2>Subscription Payments</h2></div>
+          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:16px;">Separate from church giving. No card details are stored on this server.</p>
+          <table class="admin-table">
+            <thead><tr><th>Reference</th><th>User</th><th>Plan</th><th>Amount</th><th>Status</th><th>Verification</th><th>Date</th></tr></thead>
+            <tbody>
+              <% appPayments.forEach(function(p) { %>
+              <tr>
+                <td><code><%= p.reference %></code></td>
+                <td><%= p.user ? p.user.email : ('#' + p.userId) %></td>
+                <td><%= p.plan ? p.plan.name : ('#' + p.planId) %></td>
+                <td><%= p.currency %> <%= (p.amountMinorUnits / 100).toLocaleString('en-US', { minimumFractionDigits: 2 }) %></td>
+                <td><span class="card-tag tag-<%= p.status === 'SUCCESS' ? 'green' : ['REFUNDED','CHARGEBACK','REVERSED','FAILED'].includes(p.status) ? 'red' : 'yellow' %>"><%= p.status %></span></td>
+                <td><%= p.verificationStatus %></td>
+                <td><%= new Date(p.createdAt).toLocaleDateString() %></td>
+              </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Messages Panel -->
+        <div class="admin-panel" id="panel-messages">
+          <div class="admin-header"><h2>Contact Messages</h2></div>
+          <table class="admin-table">
+            <thead><tr><th>Name</th><th>Email</th><th>Subject</th><th>Message</th><th>Date</th></tr></thead>
+            <tbody>
+              <% messages.forEach(function(m) { %>
+              <tr><td><%= m.name %></td><td><%= m.email %></td><td><%= m.subject %></td><td><%= m.message %></td><td><%= new Date(m.createdAt).toLocaleDateString() %></td></tr>
+              <% }); %>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

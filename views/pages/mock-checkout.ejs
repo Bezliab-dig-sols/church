@@ -1,0 +1,48 @@
+<%- include('../partials/head') %> <%- include('../partials/nav') %>
+<div class="page active" id="page-mock-checkout">
+  <div class="page-hero">
+    <div class="section-label yellow">Local Gateway Simulator</div>
+    <h1>Test Checkout</h1>
+    <p>No real payment is processed. Use these buttons to test the full flow.</p>
+  </div>
+  <section>
+    <div class="container">
+      <div class="receipt-card">
+        <table class="receipt-table">
+          <tbody>
+            <tr><th>Reference</th><td><code><%= donation.reference %></code></td></tr>
+            <tr><th>Amount</th><td>₦<%= (donation.amountKobo / 100).toFixed(2) %></td></tr>
+            <tr><th>Fund</th><td><%= donation.fund %></td></tr>
+            <tr><th>Donor</th><td><%= donation.donorName %> (<%= donation.donorEmail %>)</td></tr>
+            <tr><th>Status</th><td><span class="card-tag tag-yellow"><%= donation.status %></span></td></tr>
+          </tbody>
+        </table>
+        <form method="GET" action="/give/callback" style="margin-top: 24px">
+          <input type="hidden" name="tx_ref" value="<%= donation.reference %>" />
+          <input type="hidden" name="transaction_id" value="local-test-<%= donation.reference %>" />
+          <input type="hidden" name="status" value="successful" />
+          <button class="btn-primary" type="submit" style="width: 100%; justify-content: center">
+            <i class="fa fa-check" aria-hidden="true" style="margin-right: 8px"></i>
+            Simulate Successful Payment (Callback)
+          </button>
+        </form>
+        <form method="POST" action="/give/mock-webhook" style="margin-top: 12px">
+          <input type="hidden" name="reference" value="<%= donation.reference %>" />
+          <input type="hidden" name="status" value="successful" />
+          <button class="btn-outline" type="submit" style="width: 100%; justify-content: center">
+            <i class="fa fa-webhook" aria-hidden="true" style="margin-right: 8px"></i>
+            Simulate Signed Webhook (charge.completed)
+          </button>
+        </form>
+        <form method="GET" action="/give/callback" style="margin-top: 12px">
+          <input type="hidden" name="tx_ref" value="<%= donation.reference %>" />
+          <input type="hidden" name="status" value="failed" />
+          <button class="btn-outline" type="submit" style="width: 100%; justify-content: center; color: var(--red)">
+            Simulate Cancelled / Failed Payment
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+</div>
+<%- include('../partials/footer') %> <%- include('../partials/scripts') %>

@@ -1,0 +1,48 @@
+<%- include('../partials/head') %> <%- include('../partials/nav') %>
+<div class="page active" id="page-download">
+  <div class="page-hero app-hero">
+    <div class="section-label yellow">Official App Download</div>
+    <h1>Daily Reading App</h1>
+    <p>
+      Scripture, daily devotionals, and reflections from His Mercy and Glory Bible Church.
+    </p>
+    <% if (dailyReading.version) { %>
+      <p style="opacity:.85;font-size:.9rem">Version: <code><%= dailyReading.version %></code></p>
+    <% } %>
+  </div>
+  <section>
+    <div class="container" style="max-width:760px">
+      <div class="reading-card">
+        <h2 style="margin-top:0">Get the app</h2>
+        <p>Choose your platform. Store links appear here only once the app has been published and configured.</p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin:24px 0">
+          <% if (dailyReading.playStoreUrl) { %>
+            <a class="btn-primary" href="<%= dailyReading.playStoreUrl %>" target="_blank" rel="noopener">
+              <i class="fab fa-google-play" aria-hidden="true" style="margin-right:8px"></i>Download for Android
+            </a>
+          <% } else { %>
+            <span class="card-tag tag-silver"><i class="fab fa-google-play" aria-hidden="true" style="margin-right:6px"></i>Google Play: not yet configured</span>
+          <% } %>
+          <% if (dailyReading.appStoreUrl) { %>
+            <a class="btn-primary" href="<%= dailyReading.appStoreUrl %>" target="_blank" rel="noopener">
+              <i class="fab fa-apple" aria-hidden="true" style="margin-right:8px"></i>Download for iOS
+            </a>
+          <% } else { %>
+            <span class="card-tag tag-silver"><i class="fab fa-apple" aria-hidden="true" style="margin-right:6px"></i>App Store: not yet configured</span>
+          <% } %>
+        </div>
+        <h3>Installation instructions</h3>
+        <ol>
+          <li>Open the store listing on your phone and install Daily Reading.</li>
+          <li>Launch the app and create an account or sign in to restore your subscription on this device.</li>
+          <li>Daily Reading content is available offline; reconnect periodically to sync readings and entitlements.</li>
+        </ol>
+        <div class="reading-note">
+          <strong>Returning from checkout?</strong> The app retrieves your verified entitlement
+          from the church backend — this website link alone never unlocks premium access.
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<%- include('../partials/footer') %> <%- include('../partials/scripts') %>

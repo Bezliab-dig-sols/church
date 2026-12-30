@@ -1,0 +1,41 @@
+<%- include('../partials/head') %> <%- include('../partials/nav') %>
+<div class="page active" id="page-give-receipt">
+  <div class="page-hero">
+    <h1>Giving Receipt</h1>
+    <p>Thank you for your generous gift. Your payment has been verified.</p>
+  </div>
+  <section>
+    <div class="container">
+      <div class="receipt-card">
+        <div class="receipt-badge">
+          <i class="fa fa-circle-check" aria-hidden="true"></i>
+          <span>Payment Confirmed</span>
+        </div>
+        <div class="receipt-amount">
+          ₦<%= (donation.amountKobo / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 }) %>
+        </div>
+        <p class="receipt-fund"><%= donation.fund %></p>
+        <table class="receipt-table">
+          <tbody>
+            <tr><th>Reference</th><td><code><%= donation.reference %></code></td></tr>
+            <tr><th>Donor</th><td><%= donation.donorName %></td></tr>
+            <tr><th>Email</th><td><%= donation.donorEmail %></td></tr>
+            <tr><th>Amount</th><td><%= donation.currency %> <%= (donation.amountKobo / 100).toFixed(2) %></td></tr>
+            <tr><th>Status</th><td><span class="card-tag tag-green"><%= donation.status %></span></td></tr>
+            <tr><th>Date</th><td><%= new Date(donation.createdAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" }) %></td></tr>
+            <% if (donation.flwTransactionId) { %>
+              <tr><th>Gateway ID</th><td><code><%= donation.flwTransactionId %></code></td></tr>
+            <% } %>
+          </tbody>
+        </table>
+        <div class="receipt-actions">
+          <button class="btn-primary" type="button" onclick="window.print()">
+            <i class="fa fa-print" aria-hidden="true" style="margin-right: 8px"></i>Print / Save Receipt
+          </button>
+          <a class="btn-outline" href="/">Back to Home</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<%- include('../partials/footer') %> <%- include('../partials/scripts') %>

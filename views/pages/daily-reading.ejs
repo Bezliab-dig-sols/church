@@ -1,0 +1,95 @@
+<%- include('../partials/head') %> <%- include('../partials/nav') %>
+<div class="page active" id="page-daily-reading">
+  <div class="page-hero app-hero">
+    <div class="section-label yellow">Daily Reading App</div>
+    <h1>Scripture for Every Morning</h1>
+    <p>
+      The church's daily reading plan, devotionals, and reflections — right in
+      your pocket.
+    </p>
+    <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 28px">
+      <% const dr = config.dailyReading; %>
+      <% if (dr.deepLink) { %>
+        <a class="btn-primary" href="<%= dr.deepLink %>">
+          <i class="fa fa-mobile-screen-button" aria-hidden="true" style="margin-right: 8px"></i>Open in App
+        </a>
+      <% } %>
+      <a class="btn-primary" href="<%= dr.appUrl %>" <% if (/^https?:\/\//.test(dr.appUrl)) { %>target="_blank" rel="noopener"<% } %>>
+        <i class="fa fa-book-open" aria-hidden="true" style="margin-right: 8px"></i>Open Web Reading
+      </a>
+      <% if (dr.playStoreUrl) { %>
+        <a class="btn-secondary" href="<%= dr.playStoreUrl %>" target="_blank" rel="noopener">
+          <i class="fab fa-google-play" aria-hidden="true" style="margin-right: 8px"></i>Google Play
+        </a>
+      <% } %>
+      <% if (dr.appStoreUrl) { %>
+        <a class="btn-secondary" href="<%= dr.appStoreUrl %>" target="_blank" rel="noopener">
+          <i class="fab fa-apple" aria-hidden="true" style="margin-right: 8px"></i>App Store
+        </a>
+      <% } %>
+    </div>
+  </div>
+  <section>
+    <div class="container">
+      <div class="section-header">
+        <div class="section-label">Today's Reading</div>
+        <h2 class="section-title"><%= reading.title %></h2>
+        <p class="section-subtitle"><%= reading.passage %> · <%= reading.readingDate %></p>
+      </div>
+      <div class="reading-card">
+        <% if (reading.verse) { %>
+          <blockquote class="reading-verse"><%= reading.verse %></blockquote>
+        <% } %>
+        <div class="reading-body"><%= reading.body %></div>
+        <% if (reading.prayer) { %>
+          <div class="reading-prayer">
+            <i class="fa fa-hands-praying" aria-hidden="true" style="margin-right: 8px"></i>
+            <strong>Prayer:</strong> <%= reading.prayer %>
+          </div>
+        <% } %>
+        <% if (reading.isSample) { %>
+          <p class="reading-note">
+            Showing the church's sample reading plan. Published daily readings
+            from the admin dashboard will appear here and in the app.
+          </p>
+        <% } %>
+      </div>
+    </div>
+  </section>
+  <section style="background: var(--silver)">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-label red">For App Developers</div>
+        <h2 class="section-title">Content API</h2>
+        <p class="section-subtitle">
+          The Daily Reading app can pull live church content from these
+          CORS-enabled JSON endpoints.
+        </p>
+      </div>
+      <div class="api-list">
+        <a href="/api/v1/daily-reading" target="_blank" rel="noopener"><code>GET /api/v1/daily-reading</code><span>Today's reading</span></a>
+        <a href="/api/v1/daily-readings" target="_blank" rel="noopener"><code>GET /api/v1/daily-readings?limit=7</code><span>Recent readings</span></a>
+        <a href="/api/v1/config" target="_blank" rel="noopener"><code>GET /api/v1/config</code><span>Church &amp; app link config</span></a>
+        <a href="/api/v1/announcements" target="_blank" rel="noopener"><code>GET /api/v1/announcements</code><span>Active announcements</span></a>
+        <a href="/api/v1/events" target="_blank" rel="noopener"><code>GET /api/v1/events</code><span>Events calendar</span></a>
+        <a href="/api/v1/sermons" target="_blank" rel="noopener"><code>GET /api/v1/sermons</code><span>Sermons &amp; media</span></a>
+        <a href="/api/v1/resources" target="_blank" rel="noopener"><code>GET /api/v1/resources</code><span>Downloadable resources</span></a>
+        <a href="/api/v1/giving/config" target="_blank" rel="noopener"><code>GET /api/v1/giving/config</code><span>Giving config &amp; funds</span></a>
+        <a href="/api/v1/app/plans" target="_blank" rel="noopener"><code>GET /api/v1/app/plans</code><span>Official subscription plans</span></a>
+        <a href="/api/v1/app/entitlement/public-key" target="_blank" rel="noopener"><code>GET /api/v1/app/entitlement/public-key</code><span>Offline entitlement public key</span></a>
+        <a href="/download" target="_blank" rel="noopener"><code>GET /download</code><span>Official app download page</span></a>
+        <a href="/api/v1/health" target="_blank" rel="noopener"><code>GET /api/v1/health</code><span>Service health</span></a>
+      </div>
+      <% if (locals.isAdmin) { %>
+        <div class="admin-note">
+          <strong>Admin status:</strong>
+          App URL: <code><%= config.dailyReading.appUrl %></code> ·
+          Deep link: <code><%= config.dailyReading.deepLink || "not set" %></code> ·
+          Set <code>DAILY_READING_APP_URL</code>, <code>DAILY_READING_DEEP_LINK</code>, and
+          <code>API_ALLOWED_ORIGINS</code> in <code>.env</code> to point to your app.
+        </div>
+      <% } %>
+    </div>
+  </section>
+</div>
+<%- include('../partials/footer') %> <%- include('../partials/scripts') %>

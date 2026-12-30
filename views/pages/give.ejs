@@ -1,0 +1,115 @@
+<%- include('../partials/head') %> <%- include('../partials/nav') %>
+<div class="page active" id="page-give">
+  <div class="page-hero">
+    <h1>Give Online</h1>
+    <p>
+      Thank you for partnering with the ministry. Every gift is securely
+      processed and faithfully stewarded.
+    </p>
+  </div>
+  <section>
+    <div class="container">
+      <% if (config.payments.mode === "local_test") { %>
+        <div class="test-mode-banner" role="status">
+          <i class="fa fa-flask" aria-hidden="true" style="margin-right: 8px"></i>
+          <strong>Test mode is ON.</strong> No real money will be charged. You can
+          simulate both the payment callback and the Flutterwave webhook locally.
+        </div>
+      <% } %>
+      <% if (!config.payments.configured) { %>
+        <div class="form-error" role="alert">
+          Online giving is being configured. Please contact the church office for
+          giving instructions.
+        </div>
+      <% } %>
+      <% if (error) { %>
+        <div class="form-error" role="alert">
+          <i class="fa fa-exclamation-circle" aria-hidden="true" style="margin-right: 8px"></i>
+          <%= error %>
+        </div>
+      <% } %>
+      <div class="give-layout">
+        <form class="give-form" id="give-form" method="POST" action="/give/initialize" novalidate>
+          <h3>Your Gift</h3>
+          <div class="form-group">
+            <label for="give-fund">Giving Category</label>
+            <select id="give-fund" name="fund">
+              <% config.site.funds.forEach(function(f) { %>
+                <option value="<%= f %>" <%= formData.fund === f ? "selected" : "" %>><%= f %></option>
+              <% }); %>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Amount (₦) *</label>
+            <div class="preset-amounts" id="preset-amounts">
+              <% [1000, 2500, 5000, 10000, 20000, 50000].forEach(function(n) { %>
+                <button type="button" class="preset-amount" data-amount="<%= n %>">₦<%= n.toLocaleString("en-NG") %></button>
+              <% }); %>
+            </div>
+            <input
+              id="give-amount"
+              name="amount"
+              type="number"
+              min="<%= config.payments.minAmount %>"
+              max="<%= config.payments.maxAmount %>"
+              step="0.01"
+              placeholder="Enter amount in Naira"
+              value="<%= formData.amount || '' %>"
+              required
+            />
+            <small class="field-hint">
+              Minimum ₦<%= config.payments.minAmount %> · Maximum ₦<%= config.payments.maxAmount.toLocaleString("en-NG") %>
+            </small>
+          </div>
+          <h3>Your Details</h3>
+          <div class="form-group">
+            <label for="give-name">Full Name *</label>
+            <input id="give-name" name="donorName" type="text" placeholder="Your full name" value="<%= formData.donorName || '' %>" required />
+          </div>
+          <div class="form-group">
+            <label for="give-email">Email Address * <small>(receipt will be linked to this)</small></label>
+            <input id="give-email" name="donorEmail" type="email" placeholder="your@email.com" value="<%= formData.donorEmail || '' %>" required />
+          </div>
+          <div class="form-group">
+            <label for="give-phone">Phone Number (optional)</label>
+            <input id="give-phone" name="donorPhone" type="tel" placeholder="+234 ..." value="<%= formData.donorPhone || '' %>" />
+          </div>
+          <div class="form-group">
+            <label for="give-note">Note / Prayer Request (optional)</label>
+            <textarea id="give-note" name="note" placeholder="Leave a note for the church office..." style="min-height: 90px"><%= formData.note || '' %></textarea>
+          </div>
+          <button class="btn-primary" type="submit" id="give-submit" style="width: 100%; justify-content: center">
+            <i class="fa fa-lock" aria-hidden="true" style="margin-right: 8px"></i>
+            Continue to Secure Payment
+          </button>
+          <p class="give-security-note">
+            <i class="fa fa-shield-halved" aria-hidden="true" style="margin-right: 6px"></i>
+            Payments are processed by Flutterwave. Card details never touch our
+            servers; every transaction is verified server-side before a receipt
+            is issued.
+          </p>
+        </form>
+        <aside class="give-aside">
+          <div class="give-info-card">
+            <h3><i class="fa fa-hand-holding-heart" aria-hidden="true" style="margin-right: 8px"></i>Where Your Gift Goes</h3>
+            <ul>
+              <li>Word ministry, worship, and pastoral care</li>
+              <li>Community outreach and benevolence</li>
+              <li>Church building and projects</li>
+              <li>Training and equipping the next generation</li>
+            </ul>
+          </div>
+          <div class="give-info-card">
+            <h3><i class="fa fa-circle-question" aria-hidden="true" style="margin-right: 8px"></i>Need Help?</h3>
+            <p>
+              Having trouble with a payment? Reach out to the church office and
+              include your transaction reference if you have one.
+            </p>
+            <a class="btn-outline" href="/contact" style="margin-top: 12px">Contact Us</a>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+<%- include('../partials/footer') %> <%- include('../partials/scripts') %>

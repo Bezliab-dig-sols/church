@@ -1,0 +1,55 @@
+<%- include('../partials/head') %> <%- include('../partials/nav') %>
+<div class="page active" id="page-app-mock-checkout">
+  <div class="page-hero app-hero">
+    <div class="section-label yellow">Local Test Mode</div>
+    <h1>Simulated Subscription Checkout</h1>
+    <p>No real money is charged. Use the buttons below to simulate a payment result.</p>
+  </div>
+  <section>
+    <div class="container" style="max-width:680px">
+      <div class="reading-card">
+        <div class="test-mode-banner" role="status">
+          <i class="fa fa-flask" aria-hidden="true" style="margin-right:8px"></i>
+          <strong>FLUTTERWAVE_ENV=local_test</strong> — gateway calls are simulated.
+        </div>
+        <p><strong>Plan:</strong> <%= payment.plan.name %> (<%= payment.plan.code %>)</p>
+        <p><strong>Amount:</strong> <%= payment.currency %> <%= amountMajor %> (<%= payment.amountMinorUnits %> minor units)</p>
+        <p><strong>Reference:</strong> <code><%= reference %></code></p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:24px">
+          <button type="button" class="btn-primary" onclick="simulate('successful')">Simulate Successful Payment</button>
+          <button type="button" class="btn-secondary" onclick="simulate('failed')">Simulate Failed Payment</button>
+        </div>
+        <p id="mock-result" style="margin-top:16px"></p>
+      </div>
+    </div>
+  </section>
+</div>
+<%- include('../partials/footer') %> <%- include('../partials/scripts') %>
+<script>
+  async function simulate(status) {
+    const out = document.getElementById("mock-result");
+    out.textContent = "Processing…";
+    const body = {
+      event: status === "successful" ? "charge.completed" : "charge.failed",
+      data: {
+        id: "local-" + Date.now(),
+        tx_ref: <%- JSON.stringify(reference) %>,
+        amount: <%- JSON.stringify(payment.amountMinorUnits / 100) %>,
+        currency: <%- JSON.stringify(payment.currency) %>,
+        status: status,
+        customer: { email: <%- JSON.stringify(payment.user.email) %> }
+      }
+    };
+    if (status === "failed") {
+      body.data.status = "failed";
+      body.data.reason = "Simulated failed payment";
+    }
+    const res = await fetch("<%- baseUrl %>/api/v1/app/mock-webhook", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "verif-hash": <%- JSON.stringify(localWebhookSecret) %> },
+      body: JSON.stringify(body)
+    });
+    const json = await res.json();
+    out.textContent = JSON.stringify(json);
+  }
+</script>

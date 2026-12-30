@@ -6,194 +6,62 @@
   </div>
   <section>
     <div class="container">
-      <div class="filter-bar">
-        <input placeholder="Search resources..." type="text" />
-        <button class="filter-btn active">All</button>
-        <button class="filter-btn">Bulletins</button>
-        <button class="filter-btn">Devotionals</button>
-        <button class="filter-btn">Programmes</button>
-        <button class="filter-btn">Forms</button>
-        <button class="filter-btn">Announcements</button>
+      <div class="app-promo-card">
+        <div>
+          <div class="section-label yellow">Daily Reading</div>
+          <h3>Prefer reading on your phone?</h3>
+          <p>Get each day's scripture, reflection, and prayer in the Daily Reading app.</p>
+        </div>
+        <% const appLaunch = config.dailyReading.deepLink || config.dailyReading.appUrl; %>
+        <a
+          class="btn-primary"
+          href="<%= appLaunch %>"
+          <% if (/^https?:\/\//.test(appLaunch)) { %>target="_blank" rel="noopener"<% } %>
+        >
+          <i class="fa fa-book-open" aria-hidden="true" style="margin-right: 8px"></i>
+          Get the App
+        </a>
       </div>
-      <div class="resource-grid">
-        <div class="resource-card">
-          <div class="resource-icon">
-            <i class="fa fa-file" aria-hidden="true"></i>
-          </div>
-          <div class="resource-cat">Bulletin</div>
-          <div class="resource-title">Sunday Bulletin — Feb 22, 2026</div>
-          <div class="resource-desc">
-            This week's order of service, announcements, tithing update, and
-            weekly Bible reading plan.
-          </div>
-          <div class="resource-foot">
-            <div class="resource-meta">PDF · 450 KB · Feb 21</div>
-            <div class="download-btn">
-              <i
-                class="fa fa-download"
-                aria-hidden="true"
-                style="margin-right: 8px"
-              ></i>
-              Download
+      <div class="filter-bar" style="margin-top: 32px">
+        <input id="resource-search" placeholder="Search resources..." type="text" oninput="filterResources()" />
+        <button class="filter-btn active" data-cat="all" onclick="filterResources('all', this)">All</button>
+        <button class="filter-btn" data-cat="BULLETIN" onclick="filterResources('BULLETIN', this)">Bulletins</button>
+        <button class="filter-btn" data-cat="DEVOTIONAL" onclick="filterResources('DEVOTIONAL', this)">Devotionals</button>
+        <button class="filter-btn" data-cat="PROGRAMME" onclick="filterResources('PROGRAMME', this)">Programmes</button>
+        <button class="filter-btn" data-cat="FORM" onclick="filterResources('FORM', this)">Forms</button>
+        <button class="filter-btn" data-cat="ANNOUNCEMENT" onclick="filterResources('ANNOUNCEMENT', this)">Announcements</button>
+        <button class="filter-btn" data-cat="MEDIA" onclick="filterResources('MEDIA', this)">Media</button>
+      </div>
+      <div class="resource-grid" id="resource-grid">
+        <% const catIcons = {
+          BULLETIN: "fa-file", DEVOTIONAL: "fa-book-open", PROGRAMME: "fa-clipboard",
+          FORM: "fa-file-alt", ANNOUNCEMENT: "fa-bell", MEDIA: "fa-music", OTHER: "fa-file"
+        }; %>
+        <% resources.forEach(function(r) { %>
+          <% const cat = String(r.category || "OTHER").toUpperCase(); %>
+          <div class="resource-card" data-cat="<%= cat %>">
+            <div class="resource-icon">
+              <i class="fa <%= catIcons[cat] || 'fa-file' %>" aria-hidden="true"></i>
+            </div>
+            <div class="resource-cat"><%= cat.charAt(0) + cat.slice(1).toLowerCase() %></div>
+            <div class="resource-title"><%= r.title %></div>
+            <% if (r.description) { %><div class="resource-desc"><%= r.description %></div><% } %>
+            <div class="resource-foot">
+              <div class="resource-meta">
+                <%= r.fileType || "FILE" %> · <%= r.fileSize || "" %> · <%= new Date(r.uploadedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) %>
+              </div>
+              <% if (r.filePath) { %>
+                <a class="download-btn" href="<%= r.filePath %>" download>
+                  <i class="fa fa-download" aria-hidden="true" style="margin-right: 8px"></i>Download
+                </a>
+              <% } else { %>
+                <a class="download-btn" href="/contact">
+                  <i class="fa fa-envelope" aria-hidden="true" style="margin-right: 8px"></i>Request Copy
+                </a>
+              <% } %>
             </div>
           </div>
-        </div>
-        <div class="resource-card">
-          <div class="resource-icon">
-            <i class="fa fa-book-open" aria-hidden="true"></i>
-          </div>
-          <div class="resource-cat">Devotional</div>
-          <div class="resource-title">Daily Devotional — February 2026</div>
-          <div class="resource-desc">
-            31-day devotional guide for the month. Scripture, reflection, and
-            prayer points for each day.
-          </div>
-          <div class="resource-foot">
-            <div class="resource-meta">PDF · 1.2 MB · Jan 31</div>
-            <div class="download-btn">
-              <i
-                class="fa fa-download"
-                aria-hidden="true"
-                style="margin-right: 8px"
-              ></i>
-              Download
-            </div>
-          </div>
-        </div>
-        <div class="resource-card">
-          <div class="resource-icon">
-            <i class="fa fa-clipboard" aria-hidden="true"></i>
-          </div>
-          <div class="resource-cat">Programme</div>
-          <div class="resource-title">Annual Convention Programme 2026</div>
-          <div class="resource-desc">
-            Full schedule, speaker profiles, accommodation info, and
-            registration details for the 39th Annual Convention.
-          </div>
-          <div class="resource-foot">
-            <div class="resource-meta">PDF · 2.1 MB · Feb 10</div>
-            <div class="download-btn">
-              <i
-                class="fa fa-download"
-                aria-hidden="true"
-                style="margin-right: 8px"
-              ></i>
-              Download
-            </div>
-          </div>
-        </div>
-        <div class="resource-card">
-          <div class="resource-icon">
-            <i class="fa fa-file-alt" aria-hidden="true"></i>
-          </div>
-          <div class="resource-cat">Form</div>
-          <div class="resource-title">Youth Camp Application Form 2026</div>
-          <div class="resource-desc">
-            Download, complete, and return to church office by May 15. Attach
-            medical info if applicable.
-          </div>
-          <div class="resource-foot">
-            <div class="resource-meta">DOCX · 120 KB · Feb 10</div>
-            <div class="download-btn">
-              <i
-                class="fa fa-download"
-                aria-hidden="true"
-                style="margin-right: 8px"
-              ></i>
-              Download
-            </div>
-          </div>
-        </div>
-        <div class="resource-card">
-          <div class="resource-icon">
-            <i class="fa fa-bell" aria-hidden="true"></i>
-          </div>
-          <div class="resource-cat">Announcement</div>
-          <div class="resource-title">40-Day Fasting Prayer Guide</div>
-          <div class="resource-desc">
-            Structured daily prayer and fasting guide for the church's annual
-            40-Day Prayer &amp; Fasting Revival starting March 1.
-          </div>
-          <div class="resource-foot">
-            <div class="resource-meta">PDF · 800 KB · Feb 20</div>
-            <div class="download-btn">
-              <i
-                class="fa fa-download"
-                aria-hidden="true"
-                style="margin-right: 8px"
-              ></i>
-              Download
-            </div>
-          </div>
-        </div>
-        <div class="resource-card">
-          <div class="resource-icon">
-            <i class="fa fa-file" aria-hidden="true"></i>
-          </div>
-          <div class="resource-cat">Bulletin</div>
-          <div class="resource-title">Sunday Bulletin — Feb 15, 2026</div>
-          <div class="resource-desc">
-            Order of service, sermon notes outline, tithing, and upcoming events
-            for the week of Feb 15.
-          </div>
-          <div class="resource-foot">
-            <div class="resource-meta">PDF · 430 KB · Feb 14</div>
-            <div class="download-btn">
-              <i
-                class="fa fa-download"
-                aria-hidden="true"
-                style="margin-right: 8px"
-              ></i>
-              Download
-            </div>
-          </div>
-        </div>
-        <div class="resource-card">
-          <div class="resource-icon">
-            <i class="fa fa-music" aria-hidden="true"></i>
-          </div>
-          <div class="resource-cat">Media</div>
-          <div class="resource-title">
-            Worship Songs — Covenant Night Vigil Set
-          </div>
-          <div class="resource-desc">
-            Audio recordings of the worship session from the January All-Night
-            Vigil. Includes lyrics PDF.
-          </div>
-          <div class="resource-foot">
-            <div class="resource-meta">MP3 · 45 MB · Jan 28</div>
-            <div class="download-btn">
-              <i
-                class="fa fa-download"
-                aria-hidden="true"
-                style="margin-right: 8px"
-              ></i>
-              Download
-            </div>
-          </div>
-        </div>
-        <div class="resource-card">
-          <div class="resource-icon">
-            <i class="fa fa-file-alt" aria-hidden="true"></i>
-          </div>
-          <div class="resource-cat">Form</div>
-          <div class="resource-title">New Member Registration Form</div>
-          <div class="resource-desc">
-            Welcome to the family! Complete this form and return it to the
-            membership desk on any Sunday.
-          </div>
-          <div class="resource-foot">
-            <div class="resource-meta">PDF · 95 KB · Jan 1</div>
-            <div class="download-btn">
-              <i
-                class="fa fa-download"
-                aria-hidden="true"
-                style="margin-right: 8px"
-              ></i>
-              Download
-            </div>
-          </div>
-        </div>
+        <% }); %>
       </div>
     </div>
   </section>

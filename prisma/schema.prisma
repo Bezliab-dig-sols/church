@@ -5,7 +5,6 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URI")
-  directUrl = env("DIRECT_URL")
 }
 
 model Announcement {
@@ -47,4 +46,212 @@ model Resource {
   fileSize    String?
   fileType    String?
   uploadedAt  DateTime @default(now())
+}
+
+// Daily devotional content consumed by the Daily Reading app and the website.
+model DailyReading {
+  id          Int      @id @default(autoincrement())
+  readingDate String   @unique // YYYY-MM-DD
+  title       String
+  passage     String
+  verse       String?
+  body        String
+  prayer      String?
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// Every giving attempt starts as PENDING before gateway verification.
+model Donation {
+  id               Int       @id @default(autoincrement())
+  reference        String    @unique
+  amountKobo       Int
+  currency         String    @default("NGN")
+  fund             String    @default("General Offering")
+  donorName        String
+  donorEmail       String
+  donorPhone       String?
+  note             String?
+  status           String    @default("PENDING") // PENDING | SUCCESS | FAILED
+  provider         String    @default("flutterwave")
+  flwTxRef         String?   @unique
+  flwTransactionId String?
+  amountPaidKobo   Int?
+  failureReason    String?
+  checkedAt        DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([donorEmail])
+}
+
+// Guarantees webhook events are applied exactly once.
+model WebhookEvent {
+  id          Int      @id @default(autoincrement())
+  eventId     String   @unique
+  eventType   String
+  reference   String?
+  processedAt DateTime @default(now())
+}
+
+model ContactMessage {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String
+  phone     String?
+  subject   String
+  message   String
+  createdAt DateTime @default(now())
+}
+
+// --- Daily Reading app: accounts, devices, subscriptions (separate from church giving) ---
+
+model AppUser {
+  id              Int       @id @default(autoincrement())
+  email           String    @unique
+  name            String
+  passwordHash    String
+  countryCode     String?   // ISO 3166-1 alpha-2, server-determined or admin-verified
+  countryVerified Boolean   @default(false)
+  status          String    @default("ACTIVE") // ACTIVE | SUSPENDED
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  sessions      AuthSession[]
+  devices       MobileDevice[]
+  subscriptions Subscription[]
+  payments      SubscriptionPayment[]
+  resetTokens   PasswordResetToken[]
+}
+
+model AuthSession {
+  id               Int       @id @default(autoincrement())
+  userId           Int
+  accessTokenHash  String    @unique
+  refreshTokenHash String    @unique
+  installationId   String?
+  userAgent        String?
+  accessExpiresAt  DateTime
+  refreshExpiresAt DateTime
+  lastUsedAt       DateTime  @default(now())
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+
+  user AppUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+}
+
+model PasswordResetToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user AppUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, usedAt])
+}
+
+model MobileDevice {
+  id                 Int       @id @default(autoincrement())
+  userId             Int
+  installationId     String
+  label              String?
+  platform           String?   // android | ios | web
+  activationTokenHash String
+  active             Boolean   @default(true)
+  lastSeenAt         DateTime  @default(now())
+  revokedAt          DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user AppUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, installationId])
+  @@index([installationId])
+}
+
+model SubscriptionPlan {
+  id               Int      @id @default(autoincrement())
+  code             String   @unique // ngn-monthly | ngn-yearly | usd-monthly | usd-yearly
+  name             String
+  region           String   // NIGERIA | INTERNATIONAL
+  countryEligibility String  // NG | INTERNATIONAL
+  billingInterval  String   // MONTH | YEAR
+  durationMonths   Int      // 1 | 12
+  amountMinorUnits Int      // kobo for NGN, cents for USD
+  currency         String   // NGN | USD
+  active           Boolean  @default(true)
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  subscriptions Subscription[]
+  payments      SubscriptionPayment[]
+}
+
+model Subscription {
+  id                     Int       @id @default(autoincrement())
+  userId                 Int
+  planId                 Int
+  provider               String    @default("flutterwave")
+  providerPaymentReference String  @unique // tx_ref
+  providerTransactionId  String?
+  amountMinorUnits       Int
+  currency               String
+  status                 String    @default("PENDING") // PENDING | ACTIVE | CANCELLED | EXPIRED | REFUNDED | CHARGEBACK | REVOKED
+  startsAt               DateTime?
+  expiresAt              DateTime?
+  cancelledAt            DateTime?
+  revokedAt              DateTime?
+  reason                 String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  user    AppUser           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan    SubscriptionPlan  @relation(fields: [planId], references: [id])
+  payments SubscriptionPayment[]
+
+  @@index([userId, status, expiresAt])
+  @@index([status, expiresAt])
+}
+
+model SubscriptionPayment {
+  id                Int       @id @default(autoincrement())
+  userId            Int
+  subscriptionId    Int?
+  planId            Int
+  provider          String    @default("flutterwave")
+  reference         String    @unique
+  flwTransactionId  String?   @unique
+  amountMinorUnits  Int
+  currency          String
+  status            String    @default("PENDING") // PENDING | SUCCESS | FAILED | REFUNDED | CHARGEBACK | REVERSED
+  verificationStatus String   @default("UNVERIFIED") // UNVERIFIED | VERIFIED | MISMATCH | FAILED
+  failureReason     String?
+  paidAt            DateTime?
+  checkedAt         DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  user         AppUser           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan         SubscriptionPlan  @relation(fields: [planId], references: [id])
+  subscription Subscription?     @relation(fields: [subscriptionId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+// Guarantees subscription webhook events are applied exactly once (separate from donation WebhookEvent).
+model SubscriptionWebhookEvent {
+  id          Int      @id @default(autoincrement())
+  eventId     String   @unique
+  eventType   String
+  reference   String?
+  processedAt DateTime @default(now())
 }

@@ -1,0 +1,57 @@
+<%- include('../partials/head') %> <%- include('../partials/nav') %>
+<div class="page active" id="page-app-callback">
+  <div class="page-hero app-hero">
+    <div class="section-label yellow">Daily Reading</div>
+    <h1><%= title %></h1>
+    <p>
+      <% if (outcome === "payment-success") { %>
+        Thank you. Your payment result is verified by the church backend below.
+      <% } else if (outcome === "activate") { %>
+        Open the Daily Reading app to activate this device with your account.
+      <% } else { %>
+        No subscription charge was made for this attempt.
+      <% } %>
+    </p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:28px">
+      <% if (deepLink) { %>
+        <a class="btn-primary" href="<%= deepLink %>">
+          <i class="fa fa-mobile-screen-button" aria-hidden="true" style="margin-right:8px"></i>Open in Daily Reading App
+        </a>
+      <% } %>
+      <a class="btn-secondary" href="<%= downloadUrl %>">
+        <i class="fa fa-download" aria-hidden="true" style="margin-right:8px"></i>Get the App
+      </a>
+    </div>
+  </div>
+  <section>
+    <div class="container" style="max-width:700px">
+      <div class="reading-card">
+        <% if (reference) { %>
+          <p><strong>Payment reference:</strong> <code><%= reference %></code></p>
+        <% } %>
+        <% if (verification) { %>
+          <% if (verification.ok) { %>
+            <div class="card-tag tag-green">
+              <i class="fa fa-circle-check" aria-hidden="true" style="margin-right:6px"></i>
+              Payment verified by the server. Open the app to sync your entitlement.
+            </div>
+          <% } else { %>
+            <div class="form-error" role="alert"><%= verification.error || "Payment could not be confirmed." %></div>
+          <% } %>
+        <% } %>
+        <p class="reading-note">
+          This page only returns you to the app. Premium access is granted exclusively
+          after the backend verifies the transaction; the app must fetch its signed
+          entitlement from the server after returning.
+        </p>
+        <% if (!appDeepLinkConfigured) { %>
+          <p class="reading-note">
+            App deep links are not configured yet. If the app is installed, open it
+            manually and sign in — your subscription restores automatically.
+          </p>
+        <% } %>
+      </div>
+    </div>
+  </section>
+</div>
+<%- include('../partials/footer') %> <%- include('../partials/scripts') %>
