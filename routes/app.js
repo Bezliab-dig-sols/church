@@ -11,6 +11,7 @@ const auth = require("../lib/auth");
 const payments = require("../lib/payments");
 const subscriptions = require("../lib/subscriptions");
 const entitlements = require("../lib/entitlements");
+const webCheckout = require("../lib/web-checkout");
 
 router.use(corsMiddleware);
 
@@ -109,6 +110,15 @@ router.post("/auth/password", auth.requireAppAuth, asyncHandler(async (req, res)
   ok(res, await auth.changePassword(req.appUser, req.body || {}));
 }));
 
+// One-time link that opens the website subscription page signed in as this account.
+router.post("/web-session", auth.requireAppAuth, checkoutLimiter, asyncHandler(async (req, res) => {
+  const planCode = String((req.body || {}).planCode || "").trim().toLowerCase() || null;
+  const platform = (req.body || {}).platform === "ios" ? "ios" : "android";
+  if (planCode) await subscriptions.resolveEligiblePlan(planCode, req, req.appUser);
+  const { token, expiresIn } = await webCheckout.createHandoff(req.appUser, { planCode, platform });
+  ok(res, { url: `${baseUrlFromRequest(req)}/subscribe/start#t=${token}`, expiresIn }, 201);
+}));
+
 // --- Subscription checkout & status ---
 router.post("/checkout", auth.requireAppAuth, checkoutLimiter, asyncHandler(async (req, res) => {
   ok(res, await subscriptions.initializeCheckout(req.body || {}, req, req.appUser), 201);
@@ -119,6 +129,7 @@ router.get("/payment-status/:reference", auth.requireAppAuth, asyncHandler(async
 }));
 
 router.get("/entitlement", auth.requireAppAuth, asyncHandler(async (req, res) => {
+  await subscriptions.reconcileRecent(req.appUser);
   ok(res, await subscriptions.getEntitlement(req.appUser, req));
 }));
 
@@ -128,6 +139,7 @@ router.get("/sync", auth.requireAppAuth, asyncHandler(async (req, res) => {
     req.get("x-device-installation-id"),
     req.get("x-device-activation"),
   );
+  await subscriptions.reconcileRecent(req.appUser);
   ok(res, await subscriptions.getSyncData(req.appUser, req));
 }));
 

@@ -21,13 +21,15 @@ async function webhookHandler(req, res) {
   } catch (_) {
     return res.status(400).json({ ok: false, error: "Invalid JSON payload" });
   }
-  const { data } = payments.extractWebhookEvent(payload);
+  const { type, data } = payments.extractWebhookEvent(payload);
   const reference = String((data && (data.tx_ref || data.txRef)) || "");
 
   // The dedicated app webhook always uses subscription settlement.
   // Shared webhook endpoints dispatch subscription-only references to the subscription ledger.
   let isSubscription = req.path === "/api/v1/app/payments/webhook";
-  if (!isSubscription && reference.toUpperCase().startsWith(subscriptions.REF_PREFIX)) {
+  // Refund / chargeback events often carry only the original transaction id.
+  const isReversal = /refund|chargeback|dispute|reversal/i.test(type);
+  if (!isSubscription && (isReversal || reference.toUpperCase().startsWith(subscriptions.REF_PREFIX))) {
     isSubscription = Boolean(await subscriptions.findPaymentForWebhook(data || {}));
   }
 

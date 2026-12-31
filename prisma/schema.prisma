@@ -124,6 +124,27 @@ model AppUser {
   subscriptions Subscription[]
   payments      SubscriptionPayment[]
   resetTokens   PasswordResetToken[]
+  webCheckouts  WebCheckoutSession[]
+}
+
+// Carries a signed-in app user to the website /subscribe page. The handoff token is
+// single-use and short-lived; only SHA-256 hashes are stored. Kept in the database
+// (not express-session memory) so it works on serverless hosting.
+model WebCheckoutSession {
+  id               Int       @id @default(autoincrement())
+  userId           Int
+  handoffTokenHash String?   @unique
+  sessionTokenHash String?   @unique
+  planCode         String?
+  platform         String?
+  handoffExpiresAt DateTime?
+  consumedAt       DateTime?
+  sessionExpiresAt DateTime?
+  createdAt        DateTime  @default(now())
+
+  user AppUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model AuthSession {

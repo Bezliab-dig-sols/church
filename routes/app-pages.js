@@ -6,20 +6,27 @@ const express = require("express");
 const router = express.Router();
 
 const { getConfig, baseUrlFromRequest } = require("../lib/config");
-const { asyncHandler } = require("../lib/http");
+const { asyncHandler, rateLimit } = require("../lib/http");
 const subscriptions = require("../lib/subscriptions");
 
+// The app registers dailyreading:// itself, so it is the default when unset.
+const DEFAULT_DEEP_LINK = "dailyreading://";
+
 function buildAppDeepLink(outcome, reference, cfg) {
-  const base = cfg.dailyReading.deepLink;
-  if (!base) return null;
-  const cleanBase = base.replace(/\/+$/, "");
+  const base = cfg.dailyReading.deepLink || DEFAULT_DEEP_LINK;
   const params = new URLSearchParams();
   if (reference) params.set("reference", reference);
   const suffix = params.toString() ? `?${params.toString()}` : "";
-  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(cleanBase)) {
-    return `${cleanBase}/${outcome}${suffix}`;
-  }
-  return `${base}${outcome}${suffix}`;
+  return `${base}${base.endsWith("/") ? "" : "/"}${outcome}${suffix}`;
+}
+
+// Android Chrome: an intent:// URL opens the installed app, else goes to the download page.
+function buttonLink(deepLink, req, cfg) {
+  const pkg = cfg.appLinks.androidPackage;
+  const match = /^([a-z][a-z0-9+.-]*):\/\/(.*)$/i.exec(deepLink);
+  if (!pkg || !match || !/android/i.test(req.get("user-agent") || "")) return deepLink;
+  const fallback = encodeURIComponent(`${baseUrlFromRequest(req)}/download`);
+  return `intent://${match[2]}#Intent;scheme=${match[1]};package=${pkg};S.browser_fallback_url=${fallback};end`;
 }
 
 // Android App Links: never invent package name or SHA-256 fingerprints.
@@ -64,51 +71,61 @@ router.get("/download", (req, res) => {
   });
 });
 
-const CALLBACK_OUTCOMES = {
-  "payment-success": { title: "Payment Complete", outcome: "payment-success", success: true },
-  "payment-cancelled": { title: "Payment Cancelled", outcome: "payment-cancelled", success: false },
-  "payment-failed": { title: "Payment Failed", outcome: "payment-failed", success: false },
-  activate: { title: "Activate Daily Reading", outcome: "activate", success: null },
+const OUTCOMES = {
+  "payment-success": { title: "Payment Complete", message: "Your payment is confirmed. Return to the app to start using your subscription." },
+  "payment-pending": { title: "Payment Being Confirmed", message: "Flutterwave has not confirmed this payment yet. If you were charged, do not pay again: the app will unlock once it is confirmed." },
+  "payment-cancelled": { title: "Payment Cancelled", message: "No subscription charge was made for this attempt.", retry: true },
+  "payment-failed": { title: "Payment Failed", message: "The payment did not go through and nothing was activated.", retry: true },
+  activate: { title: "Open Daily Reading", message: "Return to the app to check your subscription." },
 };
 
-for (const [pathKey, meta] of Object.entries(CALLBACK_OUTCOMES)) {
-  router.get(`/app/${pathKey}`, asyncHandler(async (req, res) => {
-    const cfg = getConfig();
-    const reference = String(req.query.reference || req.query.tx_ref || "").slice(0, 100);
-    const transactionId = String(req.query.transaction_id || "").slice(0, 100);
+function renderCallback(req, res, outcome, { reference = "", status = 200, error = null } = {}) {
+  const cfg = getConfig();
+  const deepLink = outcome ? buttonLink(buildAppDeepLink(outcome, reference, cfg), req, cfg) : null;
+  res.setHeader("Cache-Control", "no-store");
+  res.status(status).render("pages/app-callback", {
+    ...(OUTCOMES[outcome] || { title: "Invalid Payment Link", message: "This payment could not be found." }),
+    outcome,
+    error,
+    reference,
+    deepLink,
+    autoOpen: Boolean(outcome) && outcome !== "activate" && outcome !== "payment-pending",
+    downloadUrl: "/download",
+  });
+}
 
-    // Verify server-side only when gateway identifiers are supplied; never trust the URL alone.
-    let verification = null;
-    if (meta.outcome === "payment-success" && reference && (transactionId || cfg.payments.localTestMode)) {
-      verification = await subscriptions.handleCallback({ reference, transaction_id: transactionId }, cfg);
-    }
-    const invalidCallback =
-      meta.outcome === "payment-success" &&
-      (verification
-        ? !verification.ok
-        : Boolean(reference) && !cfg.payments.localTestMode && !transactionId);
+const verifyLimiter = rateLimit({ windowMs: 60 * 1000, max: 30, keyPrefix: "app-return" });
+const referenceOf = (req) => String(req.query.reference || req.query.tx_ref || "").slice(0, 100);
 
-    if (invalidCallback) {
-      return res.status(400).render("pages/app-callback", {
-        ...meta,
-        title: "Invalid Payment Callback",
-        verification: verification || { ok: false, error: "Missing transaction_id. Payment cannot be confirmed from this link." },
-        deepLink: null,
-        reference,
-        downloadUrl: `${baseUrlFromRequest(req)}/download`,
-        appDeepLinkConfigured: false,
-      });
-    }
+// Flutterwave returns here for success, failure AND cancel. The outcome shown is decided
+// by the server's verification, never by the query string alone.
+router.get("/app/payment-success", verifyLimiter, asyncHandler(async (req, res) => {
+  const cfg = getConfig();
+  // When Flutterwave appends to our URL both ?reference= and tx_ref= are present.
+  const reference = referenceOf(req);
+  if (!reference) return renderCallback(req, res, "activate");
+  const gatewayStatus = String(req.query.status || "").toLowerCase();
+  const result = await subscriptions.handleCallback(
+    { reference, transaction_id: String(req.query.transaction_id || "").slice(0, 100) },
+    cfg,
+  );
+  if (!result.payment) {
+    return renderCallback(req, res, null, { status: 400, error: result.error });
+  }
+  const state = result.payment.status;
+  let outcome;
+  if (result.ok && state === "SUCCESS") outcome = "payment-success";
+  else if (state === "FAILED") outcome = "payment-failed";
+  else if (state !== "PENDING") outcome = "payment-failed";
+  else outcome = gatewayStatus === "cancelled" ? "payment-cancelled" : "payment-pending";
+  return renderCallback(req, res, outcome, {
+    reference,
+    error: outcome === "payment-failed" ? result.error : null,
+  });
+}));
 
-    res.render("pages/app-callback", {
-      ...meta,
-      verification,
-      reference,
-      deepLink: buildAppDeepLink(meta.outcome, reference, cfg),
-      downloadUrl: "/download",
-      appDeepLinkConfigured: Boolean(cfg.dailyReading.deepLink),
-    });
-  }));
+for (const outcome of ["payment-cancelled", "payment-failed", "activate"]) {
+  router.get(`/app/${outcome}`, (req, res) => renderCallback(req, res, outcome, { reference: referenceOf(req) }));
 }
 
 module.exports = router;

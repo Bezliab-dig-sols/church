@@ -16,6 +16,12 @@
         <h2 style="margin-top:0">Get the app</h2>
         <p>Choose your platform. Store links appear here only once the app has been published and configured.</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;margin:24px 0">
+          <% if (dailyReading.apkUrl) { %>
+            <a class="btn-primary" href="<%= dailyReading.apkUrl %>">
+              <i class="fab fa-android" aria-hidden="true" style="margin-right:8px"></i>Download Android APK
+            </a>
+          <% } %>
+          <a class="btn-outline" href="/subscribe">Subscribe</a>
           <% if (dailyReading.playStoreUrl) { %>
             <a class="btn-primary" href="<%= dailyReading.playStoreUrl %>" target="_blank" rel="noopener">
               <i class="fab fa-google-play" aria-hidden="true" style="margin-right:8px"></i>Download for Android

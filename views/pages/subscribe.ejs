@@ -1,0 +1,77 @@
+<%- include('../partials/head') %> <%- include('../partials/nav') %>
+<div class="page active" id="page-subscribe">
+  <div class="page-hero app-hero">
+    <div class="section-label yellow">Daily Reading</div>
+    <h1>Subscribe</h1>
+    <p>Choose a plan and pay securely with Flutterwave.</p>
+  </div>
+  <section>
+    <div class="container" style="max-width:640px">
+      <div class="reading-card">
+        <% if (error) { %><div class="form-error" role="alert"><%= error %></div><% } %>
+
+        <% if (user) { %>
+          <p>Subscribing for <strong><%= user.name %></strong> (<strong><%= user.email %></strong>)</p>
+          <form method="post" action="/subscribe/logout">
+            <button type="submit" class="btn-outline">Not you? Sign out</button>
+          </form>
+
+          <% if (pendingReference) { %>
+            <p class="reading-note">A recent payment has not been confirmed yet. If you already paid, do not pay again.
+              <a href="/app/payment-success?reference=<%= encodeURIComponent(pendingReference) %>">Check its status</a>.</p>
+          <% } %>
+
+          <% const active = entitlement.premiumAccess; %>
+          <% if (active) { %>
+            <p class="card-tag tag-green">You already have an active subscription until
+              <%= new Date(entitlement.expiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) %>.</p>
+            <p><a class="btn-primary" href="/app/activate">Return to the app</a></p>
+            <details><summary>Renew early (adds time after your current expiry date)</summary>
+          <% } %>
+
+          <% if (plans.length) { %>
+            <form method="post" action="/subscribe/checkout" data-once>
+              <input type="hidden" name="csrf" value="<%= csrf %>" />
+              <fieldset style="border:0;padding:0;margin:16px 0">
+                <legend><strong>Plans</strong></legend>
+                <% plans.forEach(function (p) { %>
+                  <label style="display:flex;gap:12px;align-items:center;padding:14px;margin:8px 0;border:1px solid #ccc;border-radius:10px">
+                    <input type="radio" name="planCode" value="<%= p.code %>" <%= p.code === selected ? "checked" : "" %> />
+                    <span style="flex:1"><%= p.name %></span>
+                    <strong><%= new Intl.NumberFormat("en", { style: "currency", currency: p.currency, currencyDisplay: "narrowSymbol" }).format(p.amountMajorUnits) %>
+                      / <%= p.billingInterval === "YEAR" ? "year" : "month" %></strong>
+                  </label>
+                <% }) %>
+              </fieldset>
+              <button type="submit" class="btn-primary">Continue to payment</button>
+              <p class="reading-note">No automatic renewal: you pay only when you choose to.</p>
+            </form>
+          <% } else { %>
+            <p>No plans are available right now. Please contact the church office.</p>
+          <% } %>
+          <% if (active) { %></details><% } %>
+
+        <% } else { %>
+          <% if (plans.length) { %>
+            <ul>
+              <% plans.forEach(function (p) { %>
+                <li><%= p.name %>:
+                  <%= new Intl.NumberFormat("en", { style: "currency", currency: p.currency, currencyDisplay: "narrowSymbol" }).format(p.amountMajorUnits) %>
+                  / <%= p.billingInterval === "YEAR" ? "year" : "month" %></li>
+              <% }) %>
+            </ul>
+          <% } %>
+          <h3>Sign in with your Daily Reading app account</h3>
+          <p>No account yet? Create one in the app first, so your subscription unlocks there.</p>
+          <form method="post" action="/subscribe/login" class="contact-form" data-once>
+            <label>Email<br /><input type="email" name="email" required autocomplete="username" /></label><br />
+            <label>Password<br /><input type="password" name="password" required autocomplete="current-password" /></label><br />
+            <button type="submit" class="btn-primary">Sign in</button>
+          </form>
+        <% } %>
+      </div>
+    </div>
+  </section>
+</div>
+<script src="/js/subscribe.js"></script>
+<%- include('../partials/footer') %> <%- include('../partials/scripts') %>

@@ -12,13 +12,35 @@ const webhookRoutes = require("./routes/webhook");
 const apiRoutes     = require("./routes/api");
 const appRoutes     = require("./routes/app");
 const appPages      = require("./routes/app-pages");
+const subscribe     = require("./routes/subscribe");
 const publicRoutes  = require("./routes/public");
 const adminRoutes   = require("./routes/admin");
 
 const app  = express();
 const PORT = process.env.PORT || 3000;
+const isProduction = process.env.NODE_ENV === "production";
 
-if (process.env.NODE_ENV === "production") {
+// Local development only. Never used when NODE_ENV=production.
+const DEV_ONLY_SESSION_SECRET = "development-only-session-secret-do-not-use-in-production";
+
+function resolveSessionSecret() {
+  const configured = process.env.SESSION_SECRET;
+  if (isProduction) {
+    const forbidden = ["fallback_secret_change_me", DEV_ONLY_SESSION_SECRET];
+    if (!configured || configured.trim().length < 32 || forbidden.includes(configured)) {
+      throw new Error(
+        "SESSION_SECRET is required in production: set a random string of at least 32 characters " +
+        "(do not use fallback_secret_change_me or a development-only value)."
+      );
+    }
+    return configured;
+  }
+  return configured || DEV_ONLY_SESSION_SECRET;
+}
+
+const SESSION_SECRET = resolveSessionSecret();
+
+if (isProduction) {
   app.set("trust proxy", 1);
 }
 
@@ -38,13 +60,13 @@ app.use(express.static(path.join(__dirname, "public"), { maxAge: "1h" }));
 
 // Sessions
 app.use(session({
-  secret:            process.env.SESSION_SECRET || "fallback_secret_change_me",
+  secret:            SESSION_SECRET,
   resave:            false,
   saveUninitialized: false,
   cookie: {
     httpOnly: true,
     sameSite: "lax",
-    secure:   process.env.NODE_ENV === "production", // true behind HTTPS in prod
+    secure:   isProduction, // true behind HTTPS in prod
     maxAge:   8 * 60 * 60 * 1000,                    // 8-hour session
   },
 }));
@@ -65,6 +87,7 @@ app.use((req, res, next) => {
 app.use("/api/v1/app", appRoutes);
 app.use("/api/v1", apiRoutes);
 app.use("/",      appPages);
+app.use("/",      subscribe);
 app.use("/",      publicRoutes);
 app.use("/admin", adminRoutes);
 

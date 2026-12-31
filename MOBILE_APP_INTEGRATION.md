@@ -1,5 +1,7 @@
 # Daily Reading — Website Backend ↔ Flutter App Integration Contract
 
+> **Subscriptions update:** the app now pays through the website's `/subscribe` page. See `SUBSCRIPTION_INTEGRATION.md`, which takes precedence over checkout details below.
+
 This document reflects the **actual implemented code** in this website project. It is the contract for the separate Daily Reading Flutter application. Anything not implemented is listed in **Outstanding requirements**.
 
 - Base URL (development): `http://localhost:3000`

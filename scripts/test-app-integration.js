@@ -39,6 +39,7 @@ const store = {
   subscriptionWebhookEvent: [],
   donation: [],
   webhookEvent: [],
+  webCheckoutSession: [],
 };
 const sequences = {};
 const UNIQUE = {
@@ -52,6 +53,7 @@ const UNIQUE = {
   subscriptionWebhookEvent: ["id", "eventId"],
   donation: ["id", "reference", "flwTxRef"],
   webhookEvent: ["id", "eventId"],
+  webCheckoutSession: ["id", "handoffTokenHash", "sessionTokenHash"],
 };
 let seq = 1000;
 const uid = () => ++seq;
@@ -80,6 +82,7 @@ function matches(row, where = {}) {
     } else if (v && typeof v === "object" && !Array.isArray(v) && !(v instanceof Date)) {
       if ("in" in v && !v.in.includes(row[k])) return false;
       if ("gt" in v && !(new Date(row[k]).getTime() > new Date(v.gt).getTime())) return false;
+      if ("lt" in v && !(new Date(row[k]).getTime() < new Date(v.lt).getTime())) return false;
       if ("not" in v && row[k] === v.not) return false;
     } else if (row[k] !== v) {
       return false;
@@ -198,6 +201,11 @@ function makeModel(model) {
       const existing = fn ? store[model].find(fn) : null;
       if (existing) return makeModel(model).update({ where: { id: existing.id }, data: update });
       return makeModel(model).create({ data: create });
+    },
+    async deleteMany({ where = {} } = {}) {
+      const before = store[model].length;
+      store[model] = store[model].filter((r) => !matches(r, where));
+      return { count: before - store[model].length };
     },
     async delete({ where }) {
       const fn = compoundKey(model, where);
@@ -838,6 +846,141 @@ await test("Admin plan edit is reflected in plans API and can be restored", asyn
   assert.equal(plans.json.data.plans.find((p) => p.code === "ngn-monthly").amountMinorUnits, 60000);
   await req(`/admin/app/plans/${plan.id}`, { method: "POST", headers: { cookie }, body: { amountMinorUnits: 50000, durationMonths: 1, active: true } });
   assert.equal((await req("/api/v1/app/plans")).json.data.plans.find((p) => p.code === "ngn-monthly").amountMinorUnits, 50000);
+});
+
+// --- Website subscription page, handoff and payment edge cases -------------
+const form = (path, fields, headers = {}) => req(path, {
+  method: "POST", redirect: "manual",
+  headers: { "content-type": "application/x-www-form-urlencoded", ...headers },
+  body: new URLSearchParams(fields).toString(),
+});
+const tokens = {};
+async function newUser(name) {
+  const r = await subscriptionsAuth.registerUser(
+    { name, email: `${name}@example.test`, password: "strong-password-9" }, { get: () => "" });
+  tokens[name] = r.tokens.accessToken;
+  return r.user;
+}
+const subscriptionsAuth = require("../lib/auth");
+const entitlementOf = async (name) =>
+  (await req("/api/v1/app/entitlement", { headers: authHeaders(tokens[name]) })).json.data;
+const handoffFor = async (name, planCode) => {
+  const r = await req("/api/v1/app/web-session", { method: "POST", headers: authHeaders(tokens[name]), body: { planCode } });
+  assert.equal(r.status, 201, r.text);
+  return new URL(r.json.data.url).hash.slice(3);
+};
+const signIn = async (name, planCode) => {
+  const r = await form("/subscribe/handoff", { token: await handoffFor(name, planCode) });
+  assert.equal(r.status, 303, r.text);
+  const cookie = r.headers.get("set-cookie").split(";")[0];
+  const page = await req("/subscribe", { headers: { cookie } });
+  const csrf = /name="csrf" value="([^"]+)"/.exec(page.text);
+  return { cookie, page, csrf: csrf && csrf[1] };
+};
+const buy = async (session, planCode) => {
+  const r = await form("/subscribe/checkout", { csrf: session.csrf, planCode }, { cookie: session.cookie });
+  assert.equal(r.status, 303, r.text);
+  return new URL(r.headers.get("location")).searchParams.get("reference");
+};
+const hook = (ref, status, amount, email, id = `tx-${status}-${ref}`) =>
+  req("/api/v1/app/payments/webhook", localWebhook("charge.completed", {
+    id, tx_ref: ref, amount, currency: "NGN", status, customer: { email },
+  }));
+
+await test("Handoff is authenticated, single use, expiring and keeps identity", async () => {
+  await newUser("web");
+  assert.equal((await req("/api/v1/app/web-session", { method: "POST", body: {} })).status, 401);
+  const token = await handoffFor("web", "ngn-yearly");
+  const first = await form("/subscribe/handoff", { token });
+  assert.equal(first.status, 303);
+  assert.match(first.headers.get("set-cookie"), /HttpOnly/i);
+  assert.equal((await form("/subscribe/handoff", { token })).status, 400);
+  const stale = await handoffFor("web", "ngn-yearly");
+  store.webCheckoutSession.at(-1).handoffExpiresAt = new Date(Date.now() - 1000);
+  assert.equal((await form("/subscribe/handoff", { token: stale })).status, 400);
+  const session = await signIn("web", "ngn-yearly");
+  assert.match(session.page.text, /web@example\.test/);
+  assert.match(session.page.text, /value="ngn-yearly" checked/);
+  assert.doesNotMatch(session.page.text, /value="usd-/);
+});
+
+await test("Checkout page rejects cross-site posts, bad CSRF and ineligible plans", async () => {
+  const session = await signIn("web", "ngn-monthly");
+  const fields = { csrf: session.csrf, planCode: "ngn-monthly" };
+  assert.equal((await form("/subscribe/checkout", fields, { cookie: session.cookie, "sec-fetch-site": "cross-site" })).status, 403);
+  assert.equal((await form("/subscribe/checkout", { ...fields, csrf: "x" }, { cookie: session.cookie })).status, 401);
+  assert.equal((await form("/subscribe/checkout", { ...fields, planCode: "usd-monthly" }, { cookie: session.cookie })).status, 403);
+});
+
+await test("Cancelled, pending and failed returns never unlock; later success does", async () => {
+  await newUser("edge");
+  const session = await signIn("edge", "ngn-monthly");
+  const ref = await buy(session, "ngn-monthly");
+  const cancelled = await req(`/app/payment-success?status=cancelled&reference=${ref}&tx_ref=${ref}`);
+  assert.equal(cancelled.status, 200);
+  assert.match(cancelled.text, /Payment Cancelled/);
+  assert.match(cancelled.text, /dailyreading:\/\/payment-cancelled\?reference=/);
+  assert.match((await req(`/app/payment-success?status=successful&reference=${ref}`)).text, /Being Confirmed/);
+  await hook(ref, "pending", 500, "edge@example.test", "bank-1");
+  assert.equal((await entitlementOf("edge")).premiumAccess, false);
+  assert.equal(store.subscriptionPayment.find((p) => p.reference === ref).status, "PENDING");
+  await hook(ref, "failed", 500, "edge@example.test", "card-1");
+  assert.match((await req(`/app/payment-success?reference=${ref}`)).text, /Payment Failed/);
+  assert.equal((await entitlementOf("edge")).premiumAccess, false);
+  await hook(ref, "successful", 500, "edge@example.test", "bank-1");
+  assert.equal((await entitlementOf("edge")).premiumAccess, true);
+  const done = await req(`/app/payment-success?reference=${ref}`);
+  assert.match(done.text, /Payment Complete/);
+  assert.match(done.text, /dailyreading:\/\/payment-success/);
+  const page = await signIn("edge", "ngn-monthly");
+  assert.match(page.page.text, /already have an active subscription/);
+});
+
+await test("Simultaneous notifications for one payment add exactly one period", async () => {
+  await newUser("race");
+  const ref = await buy(await signIn("race", "ngn-monthly"), "ngn-monthly");
+  await Promise.all(["a", "b", "c"].map((id) => hook(ref, "successful", 500, "race@example.test", `race-${id}`)));
+  const ent = await entitlementOf("race");
+  const months = (new Date(ent.expiresAt) - Date.now()) / 86400000;
+  assert.ok(months < 32, `expected one month, got ${months} days`);
+});
+
+await test("Unconfirmed payment is reconciled with Flutterwave when status is checked", async () => {
+  await newUser("closed");
+  const ref = await buy(await signIn("closed", "ngn-monthly"), "ngn-monthly");
+  const realFetch = global.fetch;
+  let lookups = 0;
+  global.fetch = (url, opts) => {
+    if (!String(url).startsWith("https://api.flutterwave.com/")) return realFetch(url, opts);
+    lookups += 1;
+    assert.match(String(url), /verify_by_reference\?tx_ref=DRSUB-/);
+    return Promise.resolve(new Response(JSON.stringify({ status: "success", data: {
+      id: 991, tx_ref: ref, amount: 500, currency: "NGN", status: "successful",
+      customer: { email: "ravesb_abc123_closed@example.test" },
+    } }), { status: 200 }));
+  };
+  process.env.FLUTTERWAVE_ENV = "sandbox";
+  process.env.FLUTTERWAVE_SECRET_KEY = "FLWSECK_TEST-fake";
+  try {
+    const status = await req(`/api/v1/app/payment-status/${ref}`, { headers: authHeaders(tokens.closed) });
+    assert.equal(status.json.data.status, "SUCCESS");
+    assert.equal((await entitlementOf("closed")).premiumAccess, true);
+    assert.equal(lookups, 1);
+    const other = await req(`/api/v1/app/payment-status/${ref}`, { headers: authHeaders(tokens.web) });
+    assert.equal(other.status, 404);
+  } finally {
+    global.fetch = realFetch;
+    process.env.FLUTTERWAVE_ENV = "local_test";
+    delete process.env.FLUTTERWAVE_SECRET_KEY;
+  }
+});
+
+await test("Expired subscription loses access", async () => {
+  const user = store.appUser.find((u) => u.email === "closed@example.test");
+  for (const s of store.subscription.filter((x) => x.userId === user.id)) s.expiresAt = new Date(Date.now() - 1000);
+  const ent = await entitlementOf("closed");
+  assert.equal(ent.status, "EXPIRED");
+  assert.equal(ent.premiumAccess, false);
 });
 
 server.close();

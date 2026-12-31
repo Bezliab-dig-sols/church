@@ -1,0 +1,10 @@
+<%- include('../partials/head') %>
+<main style="max-width:480px;margin:80px auto;padding:0 20px;text-align:center">
+  <p role="status" id="handoff-status">Connecting your account…</p>
+  <noscript>Please enable JavaScript, or <a href="/subscribe">sign in here</a>.</noscript>
+  <form method="post" action="/subscribe/handoff" id="handoff">
+    <input type="hidden" name="token" />
+  </form>
+</main>
+<script src="/js/subscribe.js"></script>
+</body></html>

@@ -17,7 +17,8 @@
         <p><strong>Reference:</strong> <code><%= reference %></code></p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:24px">
           <button type="button" class="btn-primary" onclick="simulate('successful')">Simulate Successful Payment</button>
-          <button type="button" class="btn-secondary" onclick="simulate('failed')">Simulate Failed Payment</button>
+          <button type="button" class="btn-outline" onclick="simulate('failed')">Simulate Failed Payment</button>
+          <a class="btn-outline" href="/app/payment-success?status=cancelled&amp;reference=<%= encodeURIComponent(reference) %>">Cancel Payment</a>
         </div>
         <p id="mock-result" style="margin-top:16px"></p>
       </div>
@@ -50,6 +51,7 @@
       body: JSON.stringify(body)
     });
     const json = await res.json();
-    out.textContent = JSON.stringify(json);
+    if (!res.ok) { out.textContent = JSON.stringify(json); return; }
+    window.location.href = "/app/payment-success?reference=" + encodeURIComponent(<%- JSON.stringify(reference) %>);
   }
 </script>
